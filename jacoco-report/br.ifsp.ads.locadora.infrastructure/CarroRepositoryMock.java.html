@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CarroRepositoryMock.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">locadora-reserva</a> &gt; <a href="index.source.html" class="el_package">br.ifsp.ads.locadora.infrastructure</a> &gt; <span class="el_source">CarroRepositoryMock.java</span></div><h1>CarroRepositoryMock.java</h1><pre class="source lang-java linenums">package br.ifsp.ads.locadora.infrastructure;
+
+import br.ifsp.ads.locadora.application.CarroRepository;
+import br.ifsp.ads.locadora.domain.Carro;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
+
+public class CarroRepositoryMock implements CarroRepository {
+<span class="nc" id="L11">    private final Map&lt;Long, Carro&gt; carros = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L12">    private final Set&lt;Long&gt; carrosReservados = new HashSet&lt;&gt;();</span>
+
+<span class="nc" id="L14">    public CarroRepositoryMock() {</span>
+<span class="nc" id="L15">        carros.put(1L, new Carro(1L, &quot;Toyota Corolla&quot;,    &quot;ABC-1234&quot;, new BigDecimal(&quot;150.00&quot;), true));</span>
+<span class="nc" id="L16">        carros.put(2L, new Carro(2L, &quot;Honda Civic&quot;,       &quot;DEF-5678&quot;, new BigDecimal(&quot;130.00&quot;), true));</span>
+<span class="nc" id="L17">        carros.put(3L, new Carro(3L, &quot;Volkswagen Polo&quot;,   &quot;GHI-9012&quot;, new BigDecimal(&quot;100.00&quot;), false));</span>
+<span class="nc" id="L18">    }</span>
+
+    @Override
+    public Optional&lt;Carro&gt; buscarPorModelo(String modelo) {
+<span class="nc" id="L22">        return carros.values().stream()</span>
+<span class="nc" id="L23">                .filter(c -&gt; c.getModelo().equalsIgnoreCase(modelo))</span>
+<span class="nc" id="L24">                .findFirst();</span>
+    }
+
+    @Override
+    public boolean verificarDisponibilidade(Long carroId, LocalDate dataInicio, LocalDate dataFim) {
+<span class="nc" id="L29">        Carro carro = carros.get(carroId);</span>
+<span class="nc bnc" id="L30" title="All 6 branches missed.">        return carro != null &amp;&amp; carro.isDisponivel() &amp;&amp; !carrosReservados.contains(carroId);</span>
+    }
+
+    @Override
+    public void reservar(Long carroId) {
+<span class="nc" id="L35">        carrosReservados.add(carroId);</span>
+<span class="nc" id="L36">        Carro carro = carros.get(carroId);</span>
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        if (carro != null) carro.setDisponivel(false);</span>
+<span class="nc" id="L38">    }</span>
+
+<span class="nc" id="L40">    public Collection&lt;Carro&gt; listarTodos() { return carros.values(); }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

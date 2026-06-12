@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Carro.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">locadora-reserva</a> &gt; <a href="index.source.html" class="el_package">br.ifsp.ads.locadora.domain</a> &gt; <span class="el_source">Carro.java</span></div><h1>Carro.java</h1><pre class="source lang-java linenums">package br.ifsp.ads.locadora.domain;
+
+import java.math.BigDecimal;
+
+public class Carro {
+    private Long id;
+    private String modelo;
+    private String placa;
+    private BigDecimal valorDiaria;
+    private boolean disponivel;
+
+<span class="fc" id="L12">    public Carro(Long id, String modelo, String placa, BigDecimal valorDiaria, boolean disponivel) {</span>
+<span class="fc" id="L13">        this.id = id; this.modelo = modelo; this.placa = placa;</span>
+<span class="fc" id="L14">        this.valorDiaria = valorDiaria; this.disponivel = disponivel;</span>
+<span class="fc" id="L15">    }</span>
+<span class="fc" id="L16">    public Long getId() { return id; }</span>
+<span class="nc" id="L17">    public String getModelo() { return modelo; }</span>
+<span class="nc" id="L18">    public String getPlaca() { return placa; }</span>
+<span class="fc" id="L19">    public BigDecimal getValorDiaria() { return valorDiaria; }</span>
+<span class="nc" id="L20">    public boolean isDisponivel() { return disponivel; }</span>
+<span class="nc" id="L21">    public void setDisponivel(boolean disponivel) { this.disponivel = disponivel; }</span>
+
+    @Override
+    public String toString() {
+<span class="nc" id="L25">        return &quot;Carro{id=&quot; + id + &quot;, modelo='&quot; + modelo + &quot;', placa='&quot; + placa</span>
+                + &quot;', valorDiaria=&quot; + valorDiaria + &quot;, disponivel=&quot; + disponivel + &quot;}&quot;;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

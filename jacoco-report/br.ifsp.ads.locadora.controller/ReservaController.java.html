@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReservaController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">locadora-reserva</a> &gt; <a href="index.source.html" class="el_package">br.ifsp.ads.locadora.controller</a> &gt; <span class="el_source">ReservaController.java</span></div><h1>ReservaController.java</h1><pre class="source lang-java linenums">package br.ifsp.ads.locadora.controller;
+
+import br.ifsp.ads.locadora.application.CarroRepository;
+import br.ifsp.ads.locadora.application.ReservarCarroUseCase;
+import br.ifsp.ads.locadora.controller.dto.ReservaRequest;
+import br.ifsp.ads.locadora.controller.dto.ReservaResponse;
+import br.ifsp.ads.locadora.domain.*;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.util.Map;
+
+@RestController
+@RequestMapping(&quot;/api&quot;)
+public class ReservaController {
+
+    private final ReservarCarroUseCase useCase;
+    private final CarroRepository carroRepository;
+
+<span class="nc" id="L21">    public ReservaController(ReservarCarroUseCase useCase, CarroRepository carroRepository) {</span>
+<span class="nc" id="L22">        this.useCase = useCase;</span>
+<span class="nc" id="L23">        this.carroRepository = carroRepository;</span>
+<span class="nc" id="L24">    }</span>
+
+    @GetMapping(&quot;/carros&quot;)
+    public ResponseEntity&lt;?&gt; listarCarros() {
+<span class="nc" id="L28">        return ResponseEntity.ok(carroRepository.listarTodos());</span>
+    }
+
+    @PostMapping(&quot;/reservas&quot;)
+    public ResponseEntity&lt;?&gt; reservar(@RequestBody ReservaRequest req) {
+<span class="nc" id="L33">        Carro carro = useCase.verificarDisponibilidade(</span>
+<span class="nc" id="L34">                req.getModelo(), req.getDataInicio(), req.getDataFim());</span>
+
+<span class="nc" id="L36">        Condutor condutor = new Condutor(null,</span>
+<span class="nc" id="L37">                req.getCondutorNome(), req.getCondutorCpf(),</span>
+<span class="nc" id="L38">                req.getCondutorCnh(), req.getCondutorValidadeCnh());</span>
+
+<span class="nc" id="L40">        BigDecimal valorBase = useCase.validarCondutorECalcularValor(</span>
+<span class="nc" id="L41">                condutor, carro, req.getDataInicio(), req.getDataFim());</span>
+
+<span class="nc" id="L43">        FormaPagamento formaPagamento = FormaPagamento.valueOf(req.getFormaPagamento());</span>
+
+        // Cliente fixo do mock
+<span class="nc" id="L46">        Cliente cliente = new Cliente(1L, &quot;Joao da Silva&quot;, &quot;111.222.333-44&quot;, &quot;joao@email.com&quot;);</span>
+
+<span class="nc" id="L48">        Reserva reserva = useCase.confirmarReserva(</span>
+                cliente, carro, condutor,
+<span class="nc" id="L50">                req.getDataInicio(), req.getDataFim(),</span>
+<span class="nc" id="L51">                formaPagamento, req.getParcelas(), valorBase);</span>
+
+<span class="nc" id="L53">        return ResponseEntity.ok(toResponse(reserva));</span>
+    }
+
+    @ExceptionHandler(ReservarCarroUseCase.CarroIndisponivelException.class)
+    public ResponseEntity&lt;?&gt; handleCarroIndisponivel(ReservarCarroUseCase.CarroIndisponivelException e) {
+<span class="nc" id="L58">        return ResponseEntity.status(409).body(Map.of(&quot;erro&quot;, e.getMessage()));</span>
+    }
+
+    @ExceptionHandler(ReservarCarroUseCase.CnhInvalidaException.class)
+    public ResponseEntity&lt;?&gt; handleCnhInvalida(ReservarCarroUseCase.CnhInvalidaException e) {
+<span class="nc" id="L63">        return ResponseEntity.status(422).body(Map.of(&quot;erro&quot;, e.getMessage()));</span>
+    }
+
+    @ExceptionHandler(ReservarCarroUseCase.PagamentoRecusadoException.class)
+    public ResponseEntity&lt;?&gt; handlePagamentoRecusado(ReservarCarroUseCase.PagamentoRecusadoException e) {
+<span class="nc" id="L68">        return ResponseEntity.status(402).body(Map.of(&quot;erro&quot;, e.getMessage()));</span>
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity&lt;?&gt; handleIllegalArgument(IllegalArgumentException e) {
+<span class="nc" id="L73">        return ResponseEntity.status(400).body(Map.of(&quot;erro&quot;, e.getMessage()));</span>
+    }
+
+    private ReservaResponse toResponse(Reserva r) {
+<span class="nc" id="L77">        ReservaResponse resp = new ReservaResponse();</span>
+<span class="nc" id="L78">        resp.setId(r.getId());</span>
+<span class="nc" id="L79">        resp.setStatus(r.getStatus().name());</span>
+<span class="nc" id="L80">        resp.setValorTotal(r.getValorTotal());</span>
+<span class="nc" id="L81">        resp.setParcelas(r.getParcelas());</span>
+<span class="nc" id="L82">        resp.setFormaPagamento(r.getFormaPagamento().name());</span>
+<span class="nc" id="L83">        resp.setCarro(r.getCarro().getModelo());</span>
+<span class="nc" id="L84">        resp.setCondutor(r.getCondutor().getNome());</span>
+<span class="nc" id="L85">        resp.setDataInicio(r.getDataInicio());</span>
+<span class="nc" id="L86">        resp.setDataFim(r.getDataFim());</span>
+<span class="nc" id="L87">        return resp;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Reserva.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">locadora-reserva</a> &gt; <a href="index.source.html" class="el_package">br.ifsp.ads.locadora.domain</a> &gt; <span class="el_source">Reserva.java</span></div><h1>Reserva.java</h1><pre class="source lang-java linenums">package br.ifsp.ads.locadora.domain;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+public class Reserva {
+    private Long id;
+    private Cliente cliente;
+    private Carro carro;
+    private Condutor condutor;
+    private LocalDate dataInicio;
+    private LocalDate dataFim;
+    private FormaPagamento formaPagamento;
+    private int parcelas;
+    private BigDecimal valorTotal;
+    private StatusReserva status;
+
+    public Reserva(Long id, Cliente cliente, Carro carro, Condutor condutor,
+<span class="fc" id="L19">                   LocalDate dataInicio, LocalDate dataFim) {</span>
+<span class="fc" id="L20">        this.id = id; this.cliente = cliente; this.carro = carro;</span>
+<span class="fc" id="L21">        this.condutor = condutor; this.dataInicio = dataInicio; this.dataFim = dataFim;</span>
+<span class="fc" id="L22">        this.status = StatusReserva.PENDENTE;</span>
+<span class="fc" id="L23">        this.parcelas = 1;</span>
+<span class="fc" id="L24">    }</span>
+<span class="fc" id="L25">    public Long getId() { return id; }</span>
+<span class="nc" id="L26">    public Cliente getCliente() { return cliente; }</span>
+<span class="nc" id="L27">    public Carro getCarro() { return carro; }</span>
+<span class="nc" id="L28">    public Condutor getCondutor() { return condutor; }</span>
+<span class="nc" id="L29">    public LocalDate getDataInicio() { return dataInicio; }</span>
+<span class="nc" id="L30">    public LocalDate getDataFim() { return dataFim; }</span>
+<span class="nc" id="L31">    public FormaPagamento getFormaPagamento() { return formaPagamento; }</span>
+<span class="fc" id="L32">    public void setFormaPagamento(FormaPagamento f) { this.formaPagamento = f; }</span>
+<span class="nc" id="L33">    public int getParcelas() { return parcelas; }</span>
+<span class="fc" id="L34">    public void setParcelas(int p) { this.parcelas = p; }</span>
+<span class="fc" id="L35">    public BigDecimal getValorTotal() { return valorTotal; }</span>
+<span class="fc" id="L36">    public void setValorTotal(BigDecimal v) { this.valorTotal = v; }</span>
+<span class="fc" id="L37">    public StatusReserva getStatus() { return status; }</span>
+<span class="fc" id="L38">    public void setStatus(StatusReserva s) { this.status = s; }</span>
+
+    public long getNumeroDias() {
+<span class="fc" id="L41">        return dataInicio.until(dataFim).getDays();</span>
+    }
+
+    @Override
+    public String toString() {
+<span class="nc" id="L46">        return &quot;Reserva{id=&quot; + id</span>
+<span class="nc" id="L47">                + &quot;, cliente=&quot; + cliente.getNome()</span>
+<span class="nc" id="L48">                + &quot;, carro=&quot; + carro.getModelo()</span>
+<span class="nc" id="L49">                + &quot;, condutor=&quot; + condutor.getNome()</span>
+                + &quot;, periodo=&quot; + dataInicio + &quot; a &quot; + dataFim
+                + &quot;, formaPagamento=&quot; + formaPagamento
+                + &quot;, parcelas=&quot; + parcelas
+                + &quot;, valorTotal=&quot; + valorTotal
+                + &quot;, status=&quot; + status + &quot;}&quot;;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

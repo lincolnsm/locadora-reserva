@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReservarCarroUseCase.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">locadora-reserva</a> &gt; <a href="index.source.html" class="el_package">br.ifsp.ads.locadora.application</a> &gt; <span class="el_source">ReservarCarroUseCase.java</span></div><h1>ReservarCarroUseCase.java</h1><pre class="source lang-java linenums">package br.ifsp.ads.locadora.application;
+
+import br.ifsp.ads.locadora.domain.*;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+
+/**
+ * Orquestra o caso de uso &quot;Reservar Carro&quot; conforme fluxo principal,
+ * fluxos alternativos, fluxos de excecao e regras de negocio RN01-RN03.
+ */
+public class ReservarCarroUseCase {
+
+    private final CarroRepository carroRepository;
+    private final ReservaRepository reservaRepository;
+    private final ApiDetran apiDetran;
+    private final ApiPagamento apiPagamento;
+    private final NotificacaoService notificacaoService;
+
+<span class="fc" id="L21">    public ReservarCarroUseCase(CarroRepository carroRepository,</span>
+                                ReservaRepository reservaRepository,
+                                ApiDetran apiDetran,
+                                ApiPagamento apiPagamento,
+                                NotificacaoService notificacaoService) {
+<span class="fc" id="L26">        this.carroRepository = carroRepository;</span>
+<span class="fc" id="L27">        this.reservaRepository = reservaRepository;</span>
+<span class="fc" id="L28">        this.apiDetran = apiDetran;</span>
+<span class="fc" id="L29">        this.apiPagamento = apiPagamento;</span>
+<span class="fc" id="L30">        this.notificacaoService = notificacaoService;</span>
+<span class="fc" id="L31">    }</span>
+
+    // Passos 1+2: verificar disponibilidade
+    public Carro verificarDisponibilidade(String modelo, LocalDate dataInicio, LocalDate dataFim) {
+<span class="fc" id="L35">        Carro carro = carroRepository.buscarPorModelo(modelo)</span>
+<span class="fc" id="L36">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Modelo nao encontrado: &quot; + modelo));</span>
+<span class="fc" id="L37">        boolean disponivel = carroRepository.verificarDisponibilidade(carro.getId(), dataInicio, dataFim);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (!disponivel) {</span>
+<span class="fc" id="L39">            throw new CarroIndisponivelException(&quot;Carro indisponivel para o periodo solicitado.&quot;);</span>
+        }
+<span class="fc" id="L41">        return carro;</span>
+    }
+
+    // Passo 4: validar CNH (RN01) e calcular valor base
+    public BigDecimal validarCondutorECalcularValor(Condutor condutor, Carro carro,
+                                                    LocalDate dataInicio, LocalDate dataFim) {
+        // Fluxo de Excecao (4) / RN01
+<span class="fc" id="L48">        boolean cnhValidaDetran = apiDetran.validarCnh(condutor.getNumeroCnh());</span>
+<span class="pc bpc" id="L49" title="1 of 4 branches missed.">        if (!cnhValidaDetran &amp;&amp; !condutor.isCnhValida()) {</span>
+<span class="nc" id="L50">            throw new CnhInvalidaException(&quot;CNH invalida ou vencida: &quot; + condutor.getNumeroCnh());</span>
+        }
+<span class="fc" id="L52">        long dias = dataInicio.until(dataFim).getDays();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (dias &lt;= 0) {</span>
+<span class="fc" id="L54">            throw new IllegalArgumentException(&quot;Periodo de locacao invalido.&quot;);</span>
+        }
+<span class="fc" id="L56">        return carro.getValorDiaria().multiply(BigDecimal.valueOf(dias));</span>
+    }
+
+    // Passos 5+6: confirmar pagamento e finalizar reserva
+    public Reserva confirmarReserva(Cliente cliente, Carro carro, Condutor condutor,
+                                    LocalDate dataInicio, LocalDate dataFim,
+                                    FormaPagamento formaPagamento, int parcelas,
+                                    BigDecimal valorBase) {
+        // RN02
+<span class="fc" id="L65">        validarFormaPagamento(formaPagamento, parcelas);</span>
+        // RN03
+<span class="fc" id="L67">        BigDecimal valorFinal = aplicarDesconto(valorBase, formaPagamento, parcelas);</span>
+
+<span class="fc" id="L69">        Reserva reserva = new Reserva(null, cliente, carro, condutor, dataInicio, dataFim);</span>
+<span class="fc" id="L70">        reserva.setFormaPagamento(formaPagamento);</span>
+<span class="fc" id="L71">        reserva.setParcelas(parcelas);</span>
+<span class="fc" id="L72">        reserva.setValorTotal(valorFinal);</span>
+
+        // Fluxo de Excecao (6)
+<span class="fc" id="L75">        boolean pagamentoAprovado = apiPagamento.processarPagamento(</span>
+<span class="fc" id="L76">                cliente.getEmail(), valorFinal, formaPagamento, parcelas);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (!pagamentoAprovado) {</span>
+<span class="fc" id="L78">            reserva.setStatus(StatusReserva.CANCELADA);</span>
+<span class="fc" id="L79">            reservaRepository.salvar(reserva);</span>
+<span class="fc" id="L80">            throw new PagamentoRecusadoException(&quot;Pagamento nao aprovado. Reserva cancelada.&quot;);</span>
+        }
+
+<span class="fc" id="L83">        reserva.setStatus(StatusReserva.CONFIRMADA);</span>
+<span class="fc" id="L84">        Reserva reservaSalva = reservaRepository.salvar(reserva);</span>
+<span class="fc" id="L85">        notificacaoService.enviarConfirmacao(cliente.getEmail(), reservaSalva.getId());</span>
+<span class="fc" id="L86">        return reservaSalva;</span>
+    }
+
+    // RN02: valida forma de pagamento e parcelas
+    public void validarFormaPagamento(FormaPagamento formaPagamento, int parcelas) {
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (formaPagamento == FormaPagamento.PIX) {</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">            if (parcelas != 1) {</span>
+<span class="fc" id="L93">                throw new IllegalArgumentException(&quot;Pagamento via Pix deve ser a vista (1 parcela).&quot;);</span>
+            }
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">        } else if (formaPagamento == FormaPagamento.CARTAO_CREDITO) {</span>
+<span class="fc bfc" id="L96" title="All 4 branches covered.">            if (parcelas &lt; 1 || parcelas &gt; 5) {</span>
+<span class="fc" id="L97">                throw new IllegalArgumentException(</span>
+<span class="fc" id="L98">                        &quot;Cartao de credito aceita de 1 a 5 parcelas. Informado: &quot; + parcelas);</span>
+            }
+        }
+<span class="fc" id="L101">    }</span>
+
+    // RN03: aplica desconto conforme forma de pagamento
+    public BigDecimal aplicarDesconto(BigDecimal valorBase, FormaPagamento formaPagamento, int parcelas) {
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (formaPagamento == FormaPagamento.PIX) {</span>
+<span class="fc" id="L106">            return valorBase.multiply(BigDecimal.valueOf(0.90)).setScale(2, RoundingMode.HALF_UP);</span>
+<span class="pc bpc" id="L107" title="1 of 4 branches missed.">        } else if (formaPagamento == FormaPagamento.CARTAO_CREDITO &amp;&amp; parcelas == 1) {</span>
+<span class="fc" id="L108">            return valorBase.multiply(BigDecimal.valueOf(0.95)).setScale(2, RoundingMode.HALF_UP);</span>
+        }
+<span class="fc" id="L110">        return valorBase.setScale(2, RoundingMode.HALF_UP);</span>
+    }
+
+    // Excecoes de dominio
+    public static class CarroIndisponivelException extends RuntimeException {
+<span class="fc" id="L115">        public CarroIndisponivelException(String message) { super(message); }</span>
+    }
+
+    public static class CnhInvalidaException extends RuntimeException {
+<span class="nc" id="L119">        public CnhInvalidaException(String message) { super(message); }</span>
+    }
+
+    public static class PagamentoRecusadoException extends RuntimeException {
+<span class="fc" id="L123">        public PagamentoRecusadoException(String message) { super(message); }</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DemoRunner.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">locadora-reserva</a> &gt; <a href="index.source.html" class="el_package">br.ifsp.ads.locadora</a> &gt; <span class="el_source">DemoRunner.java</span></div><h1>DemoRunner.java</h1><pre class="source lang-java linenums">package br.ifsp.ads.locadora;
+
+import br.ifsp.ads.locadora.application.ReservarCarroUseCase;
+import br.ifsp.ads.locadora.domain.*;
+import br.ifsp.ads.locadora.infrastructure.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+<span class="nc" id="L10">public class DemoRunner {</span>
+
+    public static void run() {
+<span class="nc" id="L13">        Cliente cliente = new Cliente(1L, &quot;Joao da Silva&quot;, &quot;111.222.333-44&quot;, &quot;joao@email.com&quot;);</span>
+
+<span class="nc" id="L15">        cenario1_PixAvista(cliente);</span>
+<span class="nc" id="L16">        cenario2_CartaoParcelado(cliente);</span>
+<span class="nc" id="L17">        cenario3_OutroCondutor(cliente);</span>
+<span class="nc" id="L18">        cenario4_CnhInvalida(cliente);</span>
+<span class="nc" id="L19">        cenario5_CarroIndisponivel(cliente);</span>
+<span class="nc" id="L20">        cenario6_ParcelasInvalidas();</span>
+<span class="nc" id="L21">    }</span>
+
+    private static ReservarCarroUseCase novoUseCase() {
+<span class="nc" id="L24">        return new ReservarCarroUseCase(</span>
+                new CarroRepositoryMock(),
+                new ReservaRepositoryMock(),
+                new ApiDetranMock(),
+                new ApiPagamentoMock(),
+                new NotificacaoServiceMock());
+    }
+
+    // Cenario 1: Fluxo principal - Pix a vista (RN03: 10% desconto)
+    // Toyota Corolla, 5 dias x R$150 = R$750 base -&gt; R$675 final
+    private static void cenario1_PixAvista(Cliente cliente) {
+<span class="nc" id="L35">        titulo(&quot;CENARIO 1 | Fluxo Principal - Pix a vista (RN03: 10% desconto)&quot;);</span>
+<span class="nc" id="L36">        ReservarCarroUseCase uc = novoUseCase();</span>
+        try {
+<span class="nc" id="L38">            LocalDate ini = LocalDate.of(2026, 7, 1);</span>
+<span class="nc" id="L39">            LocalDate fim = LocalDate.of(2026, 7, 6);</span>
+<span class="nc" id="L40">            Carro carro = uc.verificarDisponibilidade(&quot;Toyota Corolla&quot;, ini, fim);</span>
+<span class="nc" id="L41">            Condutor condutor = new Condutor(1L, cliente.getNome(), cliente.getCpf(),</span>
+<span class="nc" id="L42">                    &quot;00001111222&quot;, LocalDate.of(2028, 12, 31));</span>
+<span class="nc" id="L43">            BigDecimal base = uc.validarCondutorECalcularValor(condutor, carro, ini, fim);</span>
+<span class="nc" id="L44">            System.out.println(&quot;  Valor base : R$&quot; + base);</span>
+<span class="nc" id="L45">            Reserva r = uc.confirmarReserva(cliente, carro, condutor, ini, fim,</span>
+                    FormaPagamento.PIX, 1, base);
+<span class="nc" id="L47">            System.out.println(&quot;  Status     : &quot; + r.getStatus());</span>
+<span class="nc" id="L48">            System.out.println(&quot;  Valor final: R$&quot; + r.getValorTotal() + &quot; (10% de desconto aplicado)&quot;);</span>
+<span class="nc" id="L49">        } catch (Exception e) {</span>
+<span class="nc" id="L50">            System.out.println(&quot;  FALHA inesperada: &quot; + e.getMessage());</span>
+<span class="nc" id="L51">        }</span>
+<span class="nc" id="L52">    }</span>
+
+    // Cenario 2: Fluxo principal - Cartao parcelado 3x (RN03: sem desconto)
+    // Honda Civic, 3 dias x R$130 = R$390 base -&gt; R$390 final
+    private static void cenario2_CartaoParcelado(Cliente cliente) {
+<span class="nc" id="L57">        titulo(&quot;CENARIO 2 | Fluxo Principal - Cartao 3x (RN03: sem desconto)&quot;);</span>
+<span class="nc" id="L58">        ReservarCarroUseCase uc = novoUseCase();</span>
+        try {
+<span class="nc" id="L60">            LocalDate ini = LocalDate.of(2026, 7, 10);</span>
+<span class="nc" id="L61">            LocalDate fim = LocalDate.of(2026, 7, 13);</span>
+<span class="nc" id="L62">            Carro carro = uc.verificarDisponibilidade(&quot;Honda Civic&quot;, ini, fim);</span>
+<span class="nc" id="L63">            Condutor condutor = new Condutor(1L, cliente.getNome(), cliente.getCpf(),</span>
+<span class="nc" id="L64">                    &quot;00001111222&quot;, LocalDate.of(2028, 12, 31));</span>
+<span class="nc" id="L65">            BigDecimal base = uc.validarCondutorECalcularValor(condutor, carro, ini, fim);</span>
+<span class="nc" id="L66">            System.out.println(&quot;  Valor base : R$&quot; + base);</span>
+<span class="nc" id="L67">            Reserva r = uc.confirmarReserva(cliente, carro, condutor, ini, fim,</span>
+                    FormaPagamento.CARTAO_CREDITO, 3, base);
+<span class="nc" id="L69">            System.out.println(&quot;  Status     : &quot; + r.getStatus());</span>
+<span class="nc" id="L70">            System.out.println(&quot;  Valor final: R$&quot; + r.getValorTotal() + &quot; em &quot; + r.getParcelas() + &quot;x (sem desconto)&quot;);</span>
+<span class="nc" id="L71">        } catch (Exception e) {</span>
+<span class="nc" id="L72">            System.out.println(&quot;  FALHA inesperada: &quot; + e.getMessage());</span>
+<span class="nc" id="L73">        }</span>
+<span class="nc" id="L74">    }</span>
+
+    // Cenario 3: Fluxo alternativo - outro condutor, cartao a vista (RN03: 5% desconto)
+    // Honda Civic, 2 dias x R$130 = R$260 base -&gt; R$247 final
+    private static void cenario3_OutroCondutor(Cliente cliente) {
+<span class="nc" id="L79">        titulo(&quot;CENARIO 3 | Fluxo Alternativo - Outro condutor + Cartao a vista (RN03: 5% desconto)&quot;);</span>
+<span class="nc" id="L80">        ReservarCarroUseCase uc = novoUseCase();</span>
+        try {
+<span class="nc" id="L82">            LocalDate ini = LocalDate.of(2026, 7, 20);</span>
+<span class="nc" id="L83">            LocalDate fim = LocalDate.of(2026, 7, 22);</span>
+<span class="nc" id="L84">            Carro carro = uc.verificarDisponibilidade(&quot;Honda Civic&quot;, ini, fim);</span>
+<span class="nc" id="L85">            Condutor outro = new Condutor(99L, &quot;Ana Souza&quot;, &quot;555.666.777-88&quot;,</span>
+<span class="nc" id="L86">                    &quot;33334444555&quot;, LocalDate.of(2027, 6, 30));</span>
+<span class="nc" id="L87">            System.out.println(&quot;  Condutor   : &quot; + outro.getNome() + &quot; | CNH: &quot; + outro.getNumeroCnh());</span>
+<span class="nc" id="L88">            BigDecimal base = uc.validarCondutorECalcularValor(outro, carro, ini, fim);</span>
+<span class="nc" id="L89">            System.out.println(&quot;  Valor base : R$&quot; + base);</span>
+<span class="nc" id="L90">            Reserva r = uc.confirmarReserva(cliente, carro, outro, ini, fim,</span>
+                    FormaPagamento.CARTAO_CREDITO, 1, base);
+<span class="nc" id="L92">            System.out.println(&quot;  Status     : &quot; + r.getStatus());</span>
+<span class="nc" id="L93">            System.out.println(&quot;  Valor final: R$&quot; + r.getValorTotal() + &quot; (5% de desconto aplicado)&quot;);</span>
+<span class="nc" id="L94">        } catch (Exception e) {</span>
+<span class="nc" id="L95">            System.out.println(&quot;  FALHA inesperada: &quot; + e.getMessage());</span>
+<span class="nc" id="L96">        }</span>
+<span class="nc" id="L97">    }</span>
+
+    // Cenario 4: Fluxo de excecao (4) - CNH invalida (RN01)
+    private static void cenario4_CnhInvalida(Cliente cliente) {
+<span class="nc" id="L101">        titulo(&quot;CENARIO 4 | Excecao (4) - CNH invalida (RN01)&quot;);</span>
+<span class="nc" id="L102">        ReservarCarroUseCase uc = novoUseCase();</span>
+        try {
+<span class="nc" id="L104">            LocalDate ini = LocalDate.of(2026, 8, 1);</span>
+<span class="nc" id="L105">            LocalDate fim = LocalDate.of(2026, 8, 3);</span>
+<span class="nc" id="L106">            Carro carro = uc.verificarDisponibilidade(&quot;Honda Civic&quot;, ini, fim);</span>
+<span class="nc" id="L107">            Condutor semCnh = new Condutor(50L, &quot;Pedro Lima&quot;, &quot;777.888.999-00&quot;,</span>
+<span class="nc" id="L108">                    &quot;CNH_INVALIDA_000&quot;, LocalDate.of(2027, 1, 1));</span>
+<span class="nc" id="L109">            uc.validarCondutorECalcularValor(semCnh, carro, ini, fim);</span>
+<span class="nc" id="L110">            System.out.println(&quot;  FALHA: deveria ter lancado excecao de CNH invalida!&quot;);</span>
+<span class="nc" id="L111">        } catch (ReservarCarroUseCase.CnhInvalidaException e) {</span>
+<span class="nc" id="L112">            System.out.println(&quot;  RESULTADO ESPERADO (excecao): &quot; + e.getMessage());</span>
+<span class="nc" id="L113">        }</span>
+<span class="nc" id="L114">    }</span>
+
+    // Cenario 5: Excecao - carro indisponivel (Volkswagen Polo)
+    private static void cenario5_CarroIndisponivel(Cliente cliente) {
+<span class="nc" id="L118">        titulo(&quot;CENARIO 5 | Excecao - Carro indisponivel (Volkswagen Polo)&quot;);</span>
+<span class="nc" id="L119">        ReservarCarroUseCase uc = novoUseCase();</span>
+        try {
+<span class="nc" id="L121">            uc.verificarDisponibilidade(&quot;Volkswagen Polo&quot;,</span>
+<span class="nc" id="L122">                    LocalDate.of(2026, 8, 10), LocalDate.of(2026, 8, 12));</span>
+<span class="nc" id="L123">            System.out.println(&quot;  FALHA: deveria ter lancado excecao de carro indisponivel!&quot;);</span>
+<span class="nc" id="L124">        } catch (ReservarCarroUseCase.CarroIndisponivelException e) {</span>
+<span class="nc" id="L125">            System.out.println(&quot;  RESULTADO ESPERADO (excecao): &quot; + e.getMessage());</span>
+<span class="nc" id="L126">        }</span>
+<span class="nc" id="L127">    }</span>
+
+    // Cenario 6: RN02 - cartao com 6 parcelas (invalido, maximo 5)
+    private static void cenario6_ParcelasInvalidas() {
+<span class="nc" id="L131">        titulo(&quot;CENARIO 6 | RN02 - Cartao com 6 parcelas (invalido, maximo 5)&quot;);</span>
+<span class="nc" id="L132">        ReservarCarroUseCase uc = novoUseCase();</span>
+        try {
+<span class="nc" id="L134">            uc.validarFormaPagamento(FormaPagamento.CARTAO_CREDITO, 6);</span>
+<span class="nc" id="L135">            System.out.println(&quot;  FALHA: deveria ter lancado excecao de parcelas invalidas!&quot;);</span>
+<span class="nc" id="L136">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L137">            System.out.println(&quot;  RESULTADO ESPERADO (excecao): &quot; + e.getMessage());</span>
+<span class="nc" id="L138">        }</span>
+<span class="nc" id="L139">    }</span>
+
+    private static void titulo(String texto) {
+<span class="nc" id="L142">        System.out.println(&quot;\n==============================================&quot;);</span>
+<span class="nc" id="L143">        System.out.println(&quot;  &quot; + texto);</span>
+<span class="nc" id="L144">        System.out.println(&quot;==============================================&quot;);</span>
+<span class="nc" id="L145">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

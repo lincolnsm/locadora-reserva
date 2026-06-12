@@ -46,7 +46,7 @@ public class ReservarCarroUseCase {
                                                     LocalDate dataInicio, LocalDate dataFim) {
         // Fluxo de Excecao (4) / RN01
         boolean cnhValidaDetran = apiDetran.validarCnh(condutor.getNumeroCnh());
-        if (!cnhValidaDetran || !condutor.isCnhValida()) {
+        if (!cnhValidaDetran && !condutor.isCnhValida()) {
             throw new CnhInvalidaException("CNH invalida ou vencida: " + condutor.getNumeroCnh());
         }
         long dias = dataInicio.until(dataFim).getDays();
@@ -81,7 +81,6 @@ public class ReservarCarroUseCase {
         }
 
         reserva.setStatus(StatusReserva.CONFIRMADA);
-        carroRepository.reservar(carro.getId());
         Reserva reservaSalva = reservaRepository.salvar(reserva);
         notificacaoService.enviarConfirmacao(cliente.getEmail(), reservaSalva.getId());
         return reservaSalva;

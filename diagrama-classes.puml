@@ -1,0 +1,198 @@
+@startuml Diagrama de Classes - Locadora Reserva
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+' ==================== DOMINIO ====================
+package "br.ifsp.ads.locadora.domain" {
+
+  class Carro {
+    - id : Long
+    - modelo : String
+    - placa : String
+    - valorDiaria : BigDecimal
+    - disponivel : boolean
+    + getId() : Long
+    + getModelo() : String
+    + getValorDiaria() : BigDecimal
+    + isDisponivel() : boolean
+    + setDisponivel(boolean) : void
+  }
+
+  class Cliente {
+    - id : Long
+    - nome : String
+    - cpf : String
+    - email : String
+    + getNome() : String
+    + getEmail() : String
+  }
+
+  class Condutor {
+    - id : Long
+    - nome : String
+    - cpf : String
+    - numeroCnh : String
+    - validadeCnh : LocalDate
+    + isCnhValida() : boolean
+    + getNome() : String
+    + getNumeroCnh() : String
+    + getValidadeCnh() : LocalDate
+  }
+
+  class Reserva {
+    - id : Long
+    - dataInicio : LocalDate
+    - dataFim : LocalDate
+    - formaPagamento : FormaPagamento
+    - parcelas : int
+    - valorTotal : BigDecimal
+    - status : StatusReserva
+    + getId() : Long
+    + getStatus() : StatusReserva
+    + setStatus(StatusReserva) : void
+    + setValorTotal(BigDecimal) : void
+    + setParcelas(int) : void
+    + setFormaPagamento(FormaPagamento) : void
+    + getNumeroDias() : long
+  }
+
+  enum FormaPagamento {
+    PIX
+    CARTAO_CREDITO
+  }
+
+  enum StatusReserva {
+    PENDENTE
+    CONFIRMADA
+    CANCELADA
+  }
+
+  Reserva --> "1" Cliente
+  Reserva --> "1" Carro
+  Reserva --> "1" Condutor
+  Reserva --> FormaPagamento
+  Reserva --> StatusReserva
+}
+
+' ==================== APPLICATION ====================
+package "br.ifsp.ads.locadora.application" {
+
+  interface CarroRepository {
+    + buscarPorModelo(String) : Optional<Carro>
+    + verificarDisponibilidade(Long, LocalDate, LocalDate) : boolean
+    + reservar(Long) : void
+    + listarTodos() : Collection<Carro>
+  }
+
+  interface ReservaRepository {
+    + salvar(Reserva) : Reserva
+  }
+
+  interface ApiDetran {
+    + validarCnh(String) : boolean
+  }
+
+  interface ApiPagamento {
+    + processarPagamento(String, BigDecimal, FormaPagamento, int) : boolean
+  }
+
+  interface NotificacaoService {
+    + enviarConfirmacao(String, Long) : void
+  }
+
+  class ReservarCarroUseCase {
+    - carroRepository : CarroRepository
+    - reservaRepository : ReservaRepository
+    - apiDetran : ApiDetran
+    - apiPagamento : ApiPagamento
+    - notificacaoService : NotificacaoService
+    + verificarDisponibilidade(String, LocalDate, LocalDate) : Carro
+    + validarCondutorECalcularValor(Condutor, Carro, LocalDate, LocalDate) : BigDecimal
+    + validarFormaPagamento(FormaPagamento, int) : void
+    + aplicarDesconto(BigDecimal, FormaPagamento, int) : BigDecimal
+    + confirmarReserva(Cliente, Carro, Condutor, LocalDate, LocalDate, FormaPagamento, int, BigDecimal) : Reserva
+  }
+
+  class "CarroIndisponivelException" as Ex1 extends RuntimeException {
+  }
+  class "CnhInvalidaException" as Ex2 extends RuntimeException {
+  }
+  class "PagamentoRecusadoException" as Ex3 extends RuntimeException {
+  }
+
+  ReservarCarroUseCase ..> CarroRepository
+  ReservarCarroUseCase ..> ReservaRepository
+  ReservarCarroUseCase ..> ApiDetran
+  ReservarCarroUseCase ..> ApiPagamento
+  ReservarCarroUseCase ..> NotificacaoService
+  ReservarCarroUseCase +-- Ex1
+  ReservarCarroUseCase +-- Ex2
+  ReservarCarroUseCase +-- Ex3
+}
+
+' ==================== INFRASTRUCTURE ====================
+package "br.ifsp.ads.locadora.infrastructure" {
+  class CarroRepositoryMock implements CarroRepository
+  class ReservaRepositoryMock implements ReservaRepository
+  class ApiDetranMock implements ApiDetran
+  class ApiPagamentoMock implements ApiPagamento
+  class NotificacaoServiceMock implements NotificacaoService
+}
+
+' ==================== TESTES (test scope) ====================
+package "br.ifsp.ads.locadora.application <<test>>" {
+
+  class ReservarCarroUseCaseTest {
+    - carroRepository : CarroRepository <<Mock>>
+    - reservaRepository : ReservaRepository <<Mock>>
+    - apiDetran : ApiDetran <<Mock>>
+    - apiPagamento : ApiPagamento <<Mock>>
+    - notificacaoService : NotificacaoService <<Mock>>
+    - useCase : ReservarCarroUseCase <<InjectMocks>>
+    + verificarDisponibilidade_carroDisponivel_retornaCarro()
+    + verificarDisponibilidade_carroIndisponivel_lancaExcecao()
+    + verificarDisponibilidade_modeloNaoEncontrado_lancaExcecao()
+    + validarCondutor_cnhValida_retornaValorBase()
+    + validarCondutor_cnhInvalidaDetran_lancaExcecao()
+    + validarCondutor_cnhVencida_lancaExcecao()
+    + validarCondutor_periodoInvalido_lancaExcecao()
+    + validarFormaPagamento_pixUmaParcela_semExcecao()
+    + validarFormaPagamento_pixMaisDeUmaParcela_lancaExcecao()
+    + validarFormaPagamento_cartaoUmaParcela_semExcecao()
+    + validarFormaPagamento_cartaoCincoParcelas_semExcecao()
+    + validarFormaPagamento_cartaoSeisParcelas_lancaExcecao()
+    + validarFormaPagamento_cartaoZeroParcelas_lancaExcecao()
+    + aplicarDesconto_pix_dezPorCentoDesconto()
+    + aplicarDesconto_cartaoAVista_cincoPorCentoDesconto()
+    + aplicarDesconto_cartaoParcelado2x_semDesconto()
+    + aplicarDesconto_cartaoParcelado5x_semDesconto()
+    + confirmarReserva_pagamentoAprovado_reservaConfirmada()
+    + confirmarReserva_pagamentoRecusado_lancaExcecaoESemReserva()
+  }
+
+  ReservarCarroUseCaseTest ..> ReservarCarroUseCase : <<tests>>
+}
+
+package "br.ifsp.ads.locadora.domain <<test>>" {
+
+  class CondutorTest {
+    + isCnhValida_dataFutura_retornaTrue()
+    + isCnhValida_dataPassada_retornaFalse()
+    + isCnhValida_validadeNula_retornaFalse()
+    + isCnhValida_dataHoje_retornaFalse()
+  }
+
+  class ReservaTest {
+    + novaReserva_statusInicial_deveSer_PENDENTE()
+    + getNumeroDias_periodoValido_retornaDiasCorretos()
+    + setStatus_confirmada_statusAtualizado()
+    + setStatus_cancelada_statusAtualizado()
+    + setValorTotal_valorArmazenado_corretamente()
+  }
+
+  CondutorTest ..> Condutor : <<tests>>
+  ReservaTest ..> Reserva : <<tests>>
+}
+
+@enduml
