@@ -1,10 +1,15 @@
 @startuml Diagrama de Classes - Locadora Reserva
 
+scale 0.85
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
+skinparam class {
+  FontSize 12
+  AttributeFontSize 11
+}
 
 ' ==================== DOMINIO ====================
-package "br.ifsp.ads.locadora.domain" {
+package "domain" {
 
   class Carro {
     - id : Long
@@ -76,7 +81,7 @@ package "br.ifsp.ads.locadora.domain" {
 }
 
 ' ==================== APPLICATION ====================
-package "br.ifsp.ads.locadora.application" {
+package "application" {
 
   interface CarroRepository {
     + buscarPorModelo(String) : Optional<Carro>
@@ -111,28 +116,25 @@ package "br.ifsp.ads.locadora.application" {
     + validarCondutorECalcularValor(Condutor, Carro, LocalDate, LocalDate) : BigDecimal
     + validarFormaPagamento(FormaPagamento, int) : void
     + aplicarDesconto(BigDecimal, FormaPagamento, int) : BigDecimal
-    + confirmarReserva(Cliente, Carro, Condutor, LocalDate, LocalDate, FormaPagamento, int, BigDecimal) : Reserva
+    + confirmarReserva(...) : Reserva
   }
 
-  class "CarroIndisponivelException" as Ex1 extends RuntimeException {
-  }
-  class "CnhInvalidaException" as Ex2 extends RuntimeException {
-  }
-  class "PagamentoRecusadoException" as Ex3 extends RuntimeException {
-  }
+  class CarroIndisponivelException extends RuntimeException
+  class CnhInvalidaException extends RuntimeException
+  class PagamentoRecusadoException extends RuntimeException
 
   ReservarCarroUseCase ..> CarroRepository
   ReservarCarroUseCase ..> ReservaRepository
   ReservarCarroUseCase ..> ApiDetran
   ReservarCarroUseCase ..> ApiPagamento
   ReservarCarroUseCase ..> NotificacaoService
-  ReservarCarroUseCase +-- Ex1
-  ReservarCarroUseCase +-- Ex2
-  ReservarCarroUseCase +-- Ex3
+  ReservarCarroUseCase +-- CarroIndisponivelException
+  ReservarCarroUseCase +-- CnhInvalidaException
+  ReservarCarroUseCase +-- PagamentoRecusadoException
 }
 
 ' ==================== INFRASTRUCTURE ====================
-package "br.ifsp.ads.locadora.infrastructure" {
+package "infrastructure" {
   class CarroRepositoryMock implements CarroRepository
   class ReservaRepositoryMock implements ReservaRepository
   class ApiDetranMock implements ApiDetran
@@ -140,50 +142,31 @@ package "br.ifsp.ads.locadora.infrastructure" {
   class NotificacaoServiceMock implements NotificacaoService
 }
 
-' ==================== TESTES (test scope) ====================
-package "br.ifsp.ads.locadora.application <<test>>" {
+' ==================== TESTES ====================
+package "test" <<Rectangle>> {
 
-  class ReservarCarroUseCaseTest {
+  class ReservarCarroUseCaseTest <<test>> {
     - carroRepository : CarroRepository <<Mock>>
     - reservaRepository : ReservaRepository <<Mock>>
     - apiDetran : ApiDetran <<Mock>>
     - apiPagamento : ApiPagamento <<Mock>>
     - notificacaoService : NotificacaoService <<Mock>>
     - useCase : ReservarCarroUseCase <<InjectMocks>>
-    + verificarDisponibilidade_carroDisponivel_retornaCarro()
-    + verificarDisponibilidade_carroIndisponivel_lancaExcecao()
-    + verificarDisponibilidade_modeloNaoEncontrado_lancaExcecao()
-    + validarCondutor_cnhValida_retornaValorBase()
-    + validarCondutor_cnhInvalidaDetran_lancaExcecao()
-    + validarCondutor_cnhVencida_lancaExcecao()
-    + validarCondutor_periodoInvalido_lancaExcecao()
-    + validarFormaPagamento_pixUmaParcela_semExcecao()
-    + validarFormaPagamento_pixMaisDeUmaParcela_lancaExcecao()
-    + validarFormaPagamento_cartaoUmaParcela_semExcecao()
-    + validarFormaPagamento_cartaoCincoParcelas_semExcecao()
-    + validarFormaPagamento_cartaoSeisParcelas_lancaExcecao()
-    + validarFormaPagamento_cartaoZeroParcelas_lancaExcecao()
-    + aplicarDesconto_pix_dezPorCentoDesconto()
-    + aplicarDesconto_cartaoAVista_cincoPorCentoDesconto()
-    + aplicarDesconto_cartaoParcelado2x_semDesconto()
-    + aplicarDesconto_cartaoParcelado5x_semDesconto()
-    + confirmarReserva_pagamentoAprovado_reservaConfirmada()
-    + confirmarReserva_pagamentoRecusado_lancaExcecaoESemReserva()
+    .. verificarDisponibilidade (3 testes) ..
+    .. validarCondutorECalcularValor / RN01 (4 testes) ..
+    .. validarFormaPagamento / RN02 (6 testes) ..
+    .. aplicarDesconto / RN03 (4 testes) ..
+    .. confirmarReserva (2 testes) ..
   }
 
-  ReservarCarroUseCaseTest ..> ReservarCarroUseCase : <<tests>>
-}
-
-package "br.ifsp.ads.locadora.domain <<test>>" {
-
-  class CondutorTest {
+  class CondutorTest <<test>> {
     + isCnhValida_dataFutura_retornaTrue()
     + isCnhValida_dataPassada_retornaFalse()
     + isCnhValida_validadeNula_retornaFalse()
     + isCnhValida_dataHoje_retornaFalse()
   }
 
-  class ReservaTest {
+  class ReservaTest <<test>> {
     + novaReserva_statusInicial_deveSer_PENDENTE()
     + getNumeroDias_periodoValido_retornaDiasCorretos()
     + setStatus_confirmada_statusAtualizado()
@@ -191,6 +174,7 @@ package "br.ifsp.ads.locadora.domain <<test>>" {
     + setValorTotal_valorArmazenado_corretamente()
   }
 
+  ReservarCarroUseCaseTest ..> ReservarCarroUseCase : <<tests>>
   CondutorTest ..> Condutor : <<tests>>
   ReservaTest ..> Reserva : <<tests>>
 }
